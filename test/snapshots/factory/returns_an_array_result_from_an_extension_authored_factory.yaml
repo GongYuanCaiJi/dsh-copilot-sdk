@@ -1,0 +1,34 @@
+models:
+  - claude-sonnet-4.5
+conversations:
+  - messages:
+      - role: system
+        content: ${system}
+      - role: user
+        content: >-
+          <system_notification>
+
+          Factory "argument-echo" run 128dab26-f06c-40b0-ac9f-db0ca297a7c6 reached terminal status completed. Result
+          preview: {"source":"module-watcher"}.
+
+          </system_notification>
+      - role: assistant
+        tool_calls:
+          - id: toolcall_0
+            type: function
+            function:
+              name: factories_manage
+              arguments: '{"operation":"inspect-run","runId":"128dab26-f06c-40b0-ac9f-db0ca297a7c6"}'
+      - role: tool
+        tool_call_id: toolcall_0
+        content: 'Factory "argument-echo" run 128dab26-f06c-40b0-ac9f-db0ca297a7c6 has terminal status completed. Full run
+          result:
+          {"runId":"128dab26-f06c-40b0-ac9f-db0ca297a7c6","status":"completed","result":{"source":"module-watcher"}}'
+      - role: user
+        content: >-
+          <system_notification>
+
+          Factory "parked" run c9f989d4-7105-4dfd-80df-2eba28397d49 reached terminal status completed. Result preview:
+          "released".
+
+          </system_notification>
