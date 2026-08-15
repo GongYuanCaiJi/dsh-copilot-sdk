@@ -1,0 +1,120 @@
+{
+    "name": "dsh-copilot-sdk",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/GongYuanCaiJi/dsh-copilot-sdk.git"
+    },
+    "version": "1.0.11",
+    "description": "桥接 GitHub Copilot 订阅到 DeepSeek Harness（移植自 github/copilot-sdk）",
+    "main": "./dist/cjs/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/cjs/index.js"
+            }
+        },
+        "./extension": {
+            "import": {
+                "types": "./dist/extension.d.ts",
+                "default": "./dist/extension.js"
+            },
+            "require": {
+                "types": "./dist/extension.d.ts",
+                "default": "./dist/cjs/extension.js"
+            }
+        },
+        "./plugin": {
+            "default": "./.pi/extensions/copilot/index.ts"
+        }
+    },
+    "type": "module",
+    "scripts": {
+        "clean": "rimraf --glob dist *.tgz",
+        "build": "tsx esbuild-copilotsdk-nodejs.ts",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" --ignore-path .prettierignore",
+        "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" --ignore-path .prettierignore",
+        "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
+        "lint:fix": "eslint --fix \"src/**/*.ts\" \"test/**/*.ts\"",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+        "generate": "cd ./scripts/codegen && npm run generate",
+        "update:protocol-version": "tsx scripts/update-protocol-version.ts",
+        "prepublishOnly": "npm run build",
+        "package": "npm run clean && npm run build && node scripts/set-version.js && npm pack && npm version 0.0.0-dev --no-git-tag-version --allow-same-version"
+    },
+    "keywords": [
+        "dsh-plugin",
+        "dsh",
+        "bridge",
+        "github",
+        "copilot",
+        "sdk",
+        "jsonrpc",
+        "agent"
+    ],
+    "author": "GongYuanCaiJi",
+    "license": "MIT",
+    "dependencies": {
+        "@deepseek-ai/dsh-llm": "0.1.0-rc.6",
+        "@deepseek-ai/schemastery": "3.18.1",
+        "@github/copilot": "^1.0.80",
+        "koffi": "^3.1.0",
+        "vscode-jsonrpc": "^8.2.1",
+        "zod": "^4.3.6"
+    },
+    "devDependencies": {
+        "@deepseek-ai/dsh-commands": "0.1.0-rc.6",
+        "@platformatic/vfs": "^0.3.0",
+        "@types/node": "^25.2.0",
+        "@types/ws": "^8.18.1",
+        "@typescript-eslint/eslint-plugin": "^8.54.0",
+        "@typescript-eslint/parser": "^8.54.0",
+        "esbuild": "^0.28.1",
+        "eslint": "^9.0.0",
+        "glob": "^13.0.1",
+        "json-schema": "^0.4.0",
+        "json-schema-to-typescript": "^15.0.4",
+        "prettier": "^3.8.1",
+        "quicktype-core": "^23.2.6",
+        "rimraf": "^6.1.2",
+        "semver": "^7.7.3",
+        "tsx": "^4.20.6",
+        "typescript": "^5.0.0",
+        "vitest": "^4.0.18",
+        "ws": "^8.21.0"
+    },
+    "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+    },
+    "files": [
+        "dist/**/*",
+        "docs/**/*",
+        ".pi/**/*",
+        "cordis.patch.yml",
+        "README.md",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "CHANGELOG.md"
+    ],
+    "allowScripts": {
+        "esbuild@0.28.1": true,
+        "fsevents@2.3.3": true,
+        "koffi@3.1.0": true
+    },
+    "homepage": "https://github.com/GongYuanCaiJi/dsh-copilot-sdk#readme",
+    "bugs": {
+        "url": "https://github.com/GongYuanCaiJi/dsh-copilot-sdk/issues"
+    },
+    "dsh": {
+        "bundle": {
+            "patch": "./cordis.patch.yml"
+        }
+    }
+}

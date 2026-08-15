@@ -1,0 +1,13 @@
+# dsh-copilot-sdk bundle layer.
+#
+# When this package is listed in a profile's dsh.profile.bundles, this patch
+# is applied over the profile composition: it INSERTS one plugin row that
+# bridges a GitHub Copilot subscription into the harness as the `copilot`
+# llm provider (/copilot status | models | stop).
+#
+# 配置走环境变量（COPILOT_GITHUB_TOKEN / GH_TOKEN / GITHUB_TOKEN / BYOK
+# provider config），行配置保持空，不阻塞 boot。
+- insert:
+    - id: copilot
+      name: 'dsh-copilot-sdk/plugin'
+      config: {}
