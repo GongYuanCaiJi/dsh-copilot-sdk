@@ -29,6 +29,24 @@ await esbuild.build({
     logOverride: { "empty-import-meta": "silent" },
 });
 
+// dsh plugin entry: bundle the bridge (`.pi/extensions/copilot`) into a
+// single ESM file under dist/plugin so the installed package (node_modules)
+// never needs Node type-stripping — raw .ts entries fail with
+// ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING once pnpm places the package
+// under node_modules. Package imports stay external (resolved at runtime
+// from this package's own dependencies / self-reference).
+await esbuild.build({
+    entryPoints: [".pi/extensions/copilot/index.ts"],
+    outdir: "dist/plugin",
+    format: "esm",
+    platform: "node",
+    target: "es2022",
+    sourcemap: false,
+    bundle: true,
+    packages: "external",
+    outExtension: { ".js": ".js" },
+});
+
 // Mark the CJS directory so Node treats .js files as CommonJS
 import { writeFileSync } from "fs";
 writeFileSync("dist/cjs/package.json", JSON.stringify({ type: "commonjs" }) + "\n");

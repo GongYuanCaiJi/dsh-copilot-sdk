@@ -53,8 +53,10 @@ test/ fixtures and harness, the monorepo-root `test/harness`, `test/snapshots`,
 pinned commit, with the exception of the port's documented adaptations
 (relative-path depth fixes in 14 test files and
 `scripts/update-protocol-version.ts`, `vitest.config.ts`
-harness exclude, `tsconfig.test.json` additions, `package.json`/
-`package-lock.json` port identity and dsh wiring). Verify the whole claim:
+harness exclude, `tsconfig.test.json` additions,
+`esbuild-copilotsdk-nodejs.ts` plugin-entry bundle,
+`package.json`/`package-lock.json` port identity and dsh wiring).
+Verify the whole claim:
 
 ```bash
 git clone https://github.com/github/copilot-sdk.git /tmp/copilot-sdk-upstream
