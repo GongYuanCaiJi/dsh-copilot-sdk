@@ -70,7 +70,6 @@ function renderMessageText(message: Message): string {
 
 function roleLabel(message: Message): string {
     if (message.role === "assistant") return "assistant";
-    if (message.role === "system") return "system";
     const isToolResult = message.content.some((block) => block.type === "tool-result");
     return isToolResult ? "tool result" : "user";
 }
@@ -79,10 +78,13 @@ function roleLabel(message: Message): string {
  * Render a dsh conversation history into one Copilot prompt. The Copilot
  * session API takes text prompts only, so role-labeled turns are joined into
  * a single prompt per stream call (each stream call gets a fresh session).
+ * System-role messages are skipped: the system prompt travels via
+ * `GenerateOptions.system` → the SDK's systemMessage section instead.
  */
 export function renderPrompt(options: GenerateOptions): string {
     const turns: string[] = [];
     for (const message of options.messages) {
+        if (message.role === "system") continue;
         const text = renderMessageText(message);
         if (!text) continue;
         turns.push(`${roleLabel(message)}: ${text}`);
@@ -92,7 +94,7 @@ export function renderPrompt(options: GenerateOptions): string {
 
 const ABORTED_MARKER = { aborted: true } as const;
 
-/** Bounded async FIFO for event-driven chunks pushed while the generator races on them. */
+/** Async FIFO for event-driven chunks pushed while the generator races on them. */
 class ChunkQueue {
     private readonly items: StreamChunk[] = [];
     private readonly waiters: Array<(value: StreamChunk | undefined) => void> = [];
@@ -146,8 +148,11 @@ export class CopilotLlmAdapter extends LlmAdapter {
         return models.map((model) => ({ provider, id: model.id, name: model.name }));
     }
 
-    async resolveModel(provider: string, model: string, _signal?: AbortSignal): Promise<LlmResolvedModelInfo> {
+    async resolveModel(provider: string, model: string, signal?: AbortSignal): Promise<LlmResolvedModelInfo> {
         const models = await (await this.clientProvider()).listModels();
+        if (signal?.aborted) {
+            throw new LlmError("copilot: model resolution aborted", "ABORTED", { cause: signal.reason });
+        }
         const found = models.find((candidate) => candidate.id === model);
         return {
             provider,
@@ -169,9 +174,21 @@ export class CopilotLlmAdapter extends LlmAdapter {
     }
 
     async *stream(options: GenerateOptions): AsyncGenerator<StreamChunk, void, undefined> {
-        const client = await this.clientProvider();
+        const prompt = renderPrompt(options);
+        if (prompt === "") {
+            yield {
+                type: "finish",
+                reason: {
+                    kind: "error",
+                    failure: { message: "copilot: no renderable content in the request messages", code: EMPTY_RESPONSE_CODE },
+                },
+            };
+            return;
+        }
+
         let session: CopilotSessionLike;
         try {
+            const client = await this.clientProvider();
             session = await client.createSession(this.sessionConfig(options));
         } catch (error) {
             throw new LlmError(
@@ -216,7 +233,7 @@ export class CopilotLlmAdapter extends LlmAdapter {
             signal?.addEventListener("abort", onAbort, { once: true });
         }
 
-        const finalPromise = session.sendAndWait({ prompt: renderPrompt(options) });
+        const finalPromise = session.sendAndWait({ prompt });
 
         try {
             while (true) {
@@ -225,7 +242,11 @@ export class CopilotLlmAdapter extends LlmAdapter {
                     finalPromise.then(
                         () => undefined,
                         (error: unknown) => {
-                            throw error;
+                            throw new LlmError(
+                                `copilot: session failed: ${error instanceof Error ? error.message : String(error)}`,
+                                "PROVIDER_ERROR",
+                                { cause: error instanceof Error ? error : undefined },
+                            );
                         },
                     ),
                     abortPromise,
@@ -243,6 +264,11 @@ export class CopilotLlmAdapter extends LlmAdapter {
                 }
                 yield outcome;
             }
+
+            // Detach the listeners before assembling block-ends so a late
+            // delta cannot land between the final drain and the block-end.
+            offReasoning();
+            offDelta();
 
             for (const chunk of queue.drain()) yield chunk;
 
@@ -267,6 +293,7 @@ export class CopilotLlmAdapter extends LlmAdapter {
             signal?.removeEventListener("abort", onAbort);
             offReasoning();
             offDelta();
+            queue.close();
             await session.disconnect().catch(() => {});
         }
     }

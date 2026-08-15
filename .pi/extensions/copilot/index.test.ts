@@ -139,6 +139,37 @@ describe("dsh-copilot-sdk plugin entry", () => {
     expect(client.stopped).toBe(1);
   });
 
+  it("retries a failed client start on the next call instead of pinning the rejection", async () => {
+    const { ctx, registeredCommands } = makeFakeCtx();
+    const client = new FakeClient();
+    let calls = 0;
+    const factory = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("CLI spawn failed");
+      await client.start();
+      return client;
+    });
+    applyCopilotBridge(ctx as never, factory);
+
+    const first = await runCommand(registeredCommands[0], "status");
+    expect(first.kind).toBe("error");
+    expect(first.text).toContain("CLI spawn failed");
+
+    const second = await runCommand(registeredCommands[0], "status");
+    expect(second.kind).toBe("success");
+    expect(factory).toHaveBeenCalledTimes(2);
+    expect(client.started).toBe(1);
+  });
+
+  it("rejects unknown subcommands instead of falling through to status", async () => {
+    const { ctx, registeredCommands } = makeFakeCtx();
+    applyCopilotBridge(ctx as never, async () => new FakeClient());
+    const result = await runCommand(registeredCommands[0], "frobnicate");
+    expect(result.kind).toBe("error");
+    expect(result.text).toContain("Unknown subcommand");
+    expect(result.text).toContain("status | models | stop");
+  });
+
   it("status reports an error text when the client cannot start", async () => {
     const { ctx, registeredCommands } = makeFakeCtx();
     applyCopilotBridge(ctx as never, async () => {

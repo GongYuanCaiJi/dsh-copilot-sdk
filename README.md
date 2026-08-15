@@ -42,7 +42,7 @@ dsh 会话中
 > 尚未发布到 npm —— 从 GitHub 或本地目录安装：
 
 ```bash
-# GitHub 源（安装时 prepare 会跑 typecheck）
+# GitHub 源（安装时 prepare 会执行 build）
 dsh plugin --profile <你的-profile> add github:GongYuanCaiJi/dsh-copilot-sdk
 
 # 本地路径（先在该目录 npm install）
@@ -140,7 +140,7 @@ Inside a dsh session
 > Not published to npm yet — install from GitHub or a local checkout:
 
 ```bash
-# GitHub source (prepare runs the typecheck on install)
+# GitHub source (prepare runs the build on install)
 dsh plugin --profile <your-profile> add github:GongYuanCaiJi/dsh-copilot-sdk
 
 # Local path (run `npm install` in the plugin directory first)
