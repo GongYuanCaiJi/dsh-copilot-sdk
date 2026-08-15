@@ -82,6 +82,12 @@ pnpm 默认阻止 git 安装的构建脚本（`prepare`）。如果 `add` 报 `a
 
 MIT —— 见 [LICENSE](./LICENSE)。上游为 [github/copilot-sdk](https://github.com/github/copilot-sdk)（MIT）。
 
+授权 / 合规询问 → [GitHub issues](https://github.com/GongYuanCaiJi/dsh-copilot-sdk/issues)。
+
+**遥测说明：** 上游 SDK 自带 telemetry 代码（`src/telemetry.ts` 与 GitHub telemetry 转发），
+本移植逐字保留、未删改。本插件的桥接层不传入 telemetry options、也不注册 handler，
+因此**默认不发送**；若你自行构造 `CopilotClient` 并启用，则以上游行为为准。
+
 ---
 
 <a name="english"></a>
@@ -183,3 +189,10 @@ All via environment variables (same as the upstream SDK):
 ## License
 
 MIT — see [LICENSE](./LICENSE). Upstream: [github/copilot-sdk](https://github.com/github/copilot-sdk) (MIT).
+
+License / compliance enquiries → [GitHub issues](https://github.com/GongYuanCaiJi/dsh-copilot-sdk/issues).
+
+**Telemetry:** the upstream SDK ships telemetry code (`src/telemetry.ts` and GitHub
+telemetry forwarding), kept verbatim in this port. This plugin's bridge passes no
+telemetry options and registers no handler, so it **sends nothing by default**; if you
+construct a `CopilotClient` yourself and enable it, upstream behaviour applies.
