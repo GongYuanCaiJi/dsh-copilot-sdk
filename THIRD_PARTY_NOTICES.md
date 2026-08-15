@@ -51,10 +51,10 @@ Everything else copied from upstream (docs/, samples/, examples/, scripts/,
 test/ fixtures and harness, the monorepo-root `test/harness`, `test/snapshots`,
 `scripts/codegen`, `sdk-protocol-version.json`) is also byte-identical to the
 pinned commit, with the exception of the port's documented adaptations
-(relative-path depth fixes in 12 test/scripts files, `vitest.config.ts`
+(relative-path depth fixes in 14 test files and
+`scripts/update-protocol-version.ts`, `vitest.config.ts`
 harness exclude, `tsconfig.test.json` additions, `package.json`/
-`package-lock.json` port identity and dsh wiring, `scripts/update-protocol-version.ts`
-path fix). Verify the whole claim:
+`package-lock.json` port identity and dsh wiring). Verify the whole claim:
 
 ```bash
 git clone https://github.com/github/copilot-sdk.git /tmp/copilot-sdk-upstream

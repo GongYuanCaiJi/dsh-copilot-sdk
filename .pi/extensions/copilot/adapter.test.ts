@@ -3,7 +3,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { describe, expect, it } from "vitest";
-import { createAssistantMessage, createToolResultMessage, createUserMessage } from "@deepseek-ai/dsh-llm";
+import { createAssistantMessage, createToolResultMessage, createUserMessage, EMPTY_RESPONSE_CODE } from "@deepseek-ai/dsh-llm";
 import type { GenerateOptions, StreamChunk } from "@deepseek-ai/dsh-llm";
 import type { AssistantMessageEvent, ModelInfo, SessionConfig } from "dsh-copilot-sdk";
 import { CopilotLlmAdapter, renderPrompt } from "./adapter.ts";
@@ -138,6 +138,17 @@ describe("renderPrompt", () => {
     expect(renderPrompt(options)).toBe("tool result: exit code 0");
   });
 
+  it("skips system-role messages (system travels via options.system)", () => {
+    const options = makeOptions({
+      system: "Be terse.",
+      messages: [
+        { role: "system", content: [{ type: "text", text: "Be terse." }] } as never,
+        createUserMessage({ content: [{ type: "text", text: "hello" }], source: { kind: "user" } }),
+      ],
+    });
+    expect(renderPrompt(options)).toBe("user: hello");
+  });
+
   it("skips messages that carry no renderable text", () => {
     const options = makeOptions({ messages: [] });
     expect(renderPrompt(options)).toBe("");
@@ -210,6 +221,20 @@ describe("CopilotLlmAdapter", () => {
     const session = client.sessions[0];
     expect(session.sent).toHaveLength(1);
     expect(session.sent[0].prompt).toBe(renderPrompt(makeOptions()));
+  });
+
+  it("finishes with an error without creating a session when the prompt renders empty", async () => {
+    const client = new FakeCopilotClient();
+    const adapter = new CopilotLlmAdapter(async () => client as never);
+    const chunks = await collect(adapter, makeOptions({ messages: [] }));
+
+    expect(client.created).toHaveLength(0);
+    expect(chunks).toEqual([
+      {
+        type: "finish",
+        reason: { kind: "error", failure: { message: "copilot: no renderable content in the request messages", code: EMPTY_RESPONSE_CODE } },
+      },
+    ]);
   });
 
   it("streams assistant deltas as text chunks and closes with the full text", async () => {

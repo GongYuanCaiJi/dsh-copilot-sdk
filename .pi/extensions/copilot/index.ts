@@ -47,7 +47,13 @@ export function applyCopilotBridge(
     let clientPromise: Promise<CopilotClientLike> | undefined;
 
     const getClient = (): Promise<CopilotClientLike> => {
-        clientPromise ??= clientFactory();
+        // A rejected start must not be pinned forever: reset so the next
+        // call retries (a transient CLI failure would otherwise brick the
+        // provider until /copilot stop).
+        clientPromise ??= clientFactory().catch((error: unknown) => {
+            clientPromise = undefined;
+            throw error;
+        });
         return clientPromise;
     };
 
@@ -83,6 +89,12 @@ export function applyCopilotBridge(
                         return { kind: "success", text: "Copilot bridge: stopped." };
                     }
                     // status (default)
+                    if (cmd !== "status") {
+                        return {
+                            kind: "error",
+                            text: `Unknown subcommand: ${cmdRaw}. Usage: /copilot status | models | stop`,
+                        };
+                    }
                     const client = await getClient();
                     const models = await client.listModels();
                     return {
