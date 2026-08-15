@@ -30,7 +30,7 @@
             }
         },
         "./plugin": {
-            "default": "./.pi/extensions/copilot/index.ts"
+            "default": "./dist/plugin/index.js"
         }
     },
     "type": "module",
