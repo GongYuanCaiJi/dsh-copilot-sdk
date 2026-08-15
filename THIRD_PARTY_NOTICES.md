@@ -42,8 +42,12 @@ Verify:
 
 ```bash
 cd /path/to/dsh-copilot-sdk
-shasum -a 256 src/**/*.ts src/*.ts | grep -E "$(awk '{print $1}' THIRD_PARTY_NOTICES.md | tr '\n' '|')" # every hash above must appear
+shasum -a 256 src/*.ts src/generated/*.ts | sort -k2 > /tmp/actual.sha
+grep -E '^[0-9a-f]{64}  ' THIRD_PARTY_NOTICES.md | sort -k2 > /tmp/claimed.sha
+diff /tmp/claimed.sha /tmp/actual.sha && echo 'ALL VERBATIM HASHES MATCH'
 ```
+
+（舊版用 `awk '{print $1}'` 抽整份文件的欄位當 regex，會產生空 alternation，`grep -E` 匹配一切——被竄改的檔案也照樣「通過」。現在改為只抽 hash 行、逐一 diff。）
 
 ## Whole-tree verbatim check
 
@@ -61,12 +65,22 @@ Verify the whole claim:
 ```bash
 git clone https://github.com/github/copilot-sdk.git /tmp/copilot-sdk-upstream
 git -C /tmp/copilot-sdk-upstream checkout 18002a81fa52d006589b813441f98b53e118fe8a
-diff -r /tmp/copilot-sdk-upstream/nodejs /path/to/dsh-copilot-sdk \
-  --exclude=node_modules --exclude=dist --exclude=.serena --exclude=.git \
-  --exclude=.pi --exclude=LICENSE --exclude=THIRD_PARTY_NOTICES.md \
-  --exclude=CHANGELOG.md --exclude=cordis.patch.yml --exclude=README.md \
-  --exclude=sdk-protocol-version.json --exclude=test/snapshots \
-  --exclude=test/harness --exclude=scripts/codegen
+# 1. SDK library + docs/samples/examples: must be byte-identical
+diff -rq /tmp/copilot-sdk-upstream/nodejs/src    /path/to/dsh-copilot-sdk/src
+diff -rq /tmp/copilot-sdk-upstream/nodejs/docs   /path/to/dsh-copilot-sdk/docs
+diff -rq /tmp/copilot-sdk-upstream/nodejs/samples /path/to/dsh-copilot-sdk/samples
+diff -rq /tmp/copilot-sdk-upstream/nodejs/examples /path/to/dsh-copilot-sdk/examples
+# 2. monorepo-root trees (snapshots / harness / codegen): must be byte-identical
+diff -rq /tmp/copilot-sdk-upstream/test/snapshots /path/to/dsh-copilot-sdk/test/snapshots
+diff -rq /tmp/copilot-sdk-upstream/test/harness  /path/to/dsh-copilot-sdk/test/harness
+diff -rq /tmp/copilot-sdk-upstream/scripts/codegen /path/to/dsh-copilot-sdk/scripts/codegen
+diff -q  /tmp/copilot-sdk-upstream/sdk-protocol-version.json /path/to/dsh-copilot-sdk/sdk-protocol-version.json
+# 3. nodejs test tree: only the 14 documented depth-fix files may differ
+diff -rq /tmp/copilot-sdk-upstream/nodejs/test /path/to/dsh-copilot-sdk/test \
+  | grep -vE 'Only in /path/to/dsh-copilot-sdk/test: (snapshots|harness|package-lock.json)' \
+  | grep -vE '(disabled_mcp_servers|mcp_and_agents|mcp_oauth|multi_provider_registry|pre_mcp_tool_call_hook|rpc_mcp_and_skills|rpc_mcp_lifecycle|session|system_message_transform)\.e2e\.test\.ts|(session-event-codegen|shared-codegen|typescript-codegen)\.test\.ts|(CapiProxy|sdkTestContext)\.ts'
 ```
 
-The only differing files must be the documented adaptations listed above.
+Commands 1–2 must produce no output. Command 3's remaining lines must
+only be the 14 documented depth-fix test files (their `Files … differ` lines
+are filtered out above by name; anything else is a real deviation).
